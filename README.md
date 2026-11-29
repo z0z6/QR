@@ -77,8 +77,10 @@ w aplikacji (*Ustawienia → Adres strony odbioru*), np. gdy hostujesz `odbior.h
 
 ## Podpis aplikacji na Androida
 
-Bez dodatkowej konfiguracji APK jest podpisywany kluczem testowym z repozytorium (`android/app/debug.keystore`),
-dzięki czemu kolejne wersje instalują się jako aktualizacja. Własny klucz – w *Settings → Secrets and variables → Actions*:
+Wydania (tagi `v*`) są podpisywane wyłącznie własnym, tajnym kluczem z sekretów GitHub Actions – bez nich
+kompilacja wydania kończy się błędem. Zwykłe kompilacje bez sekretów dostają jednorazowy klucz debug
+i nazwę `…-TEST.apk` (tylko do testów). Klucza podpisu nigdy nie trzymaj w repozytorium.
+W *Settings → Secrets and variables → Actions* dodaj:
 
 | Sekret | Zawartość |
 |---|---|
@@ -86,6 +88,9 @@ dzięki czemu kolejne wersje instalują się jako aktualizacja. Własny klucz �
 | `ANDROID_KEYSTORE_PASSWORD` | hasło magazynu kluczy |
 | `ANDROID_KEY_ALIAS` | alias klucza |
 | `ANDROID_KEY_PASSWORD` | hasło klucza |
+
+Klucz utworzysz poleceniem: `keytool -genkeypair -v -keystore release.jks -alias qr -keyalg RSA -keysize 4096 -validity 10000`.
+Nie używaj tego samego klucza co w innych aplikacjach.
 
 ## Rozwój
 

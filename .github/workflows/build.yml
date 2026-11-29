@@ -127,7 +127,8 @@ jobs:
       # Android SDK jest już zainstalowany na ubuntu-latest (ANDROID_HOME); brakujące składniki Gradle pobierze sam
       - run: npm ci
       - run: npx cap sync android
-      # Własny klucz podpisu (opcjonalnie): sekrety ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+      # Klucz podpisu wydań: sekrety ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+      # Wydanie (tag v*) bez sekretów kończy się błędem, żeby nigdy nie opublikować APK podpisanego kluczem testowym.
       - name: Klucz podpisu
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -135,9 +136,14 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "APK_SUFFIX=" >> "$GITHUB_ENV"
             echo "Podpis: własny klucz z sekretów"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "::error::Brak sekretu ANDROID_KEYSTORE_BASE64 – wydanie nie może być podpisane kluczem testowym."
+            exit 1
           else
-            echo "Podpis: klucz testowy z repozytorium (android/app/debug.keystore)"
+            echo "APK_SUFFIX=-TEST" >> "$GITHUB_ENV"
+            echo "::warning::Brak sekretów podpisu – APK podpisany jednorazowym kluczem debug (tylko do testów)."
           fi
       - name: Kompilacja APK
         working-directory: android
@@ -148,11 +154,14 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Usunięcie klucza z dysku
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
       - name: Nazwa pliku
         run: |
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk "dist/QR-$VERSION-android.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/QR-$VERSION-android${APK_SUFFIX}.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: QR-android-apk

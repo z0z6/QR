@@ -22,13 +22,8 @@ android {
         }
     }
     signingConfigs {
-        // Stały klucz testowy z repozytorium: kolejne kompilacje instalują się jako aktualizacja (bez utraty danych)
-        debug {
-            storeFile file('debug.keystore')
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
-        }
+        // Klucz podpisu wydań pochodzi wyłącznie z sekretów GitHub Actions (nigdy z repozytorium).
+        // Bez sekretu APK jest podpisywany domyślnym kluczem debug Android Gradle Plugin (tylko do testów).
         if (releaseKeystore) {
             release {
                 storeFile file(releaseKeystore)

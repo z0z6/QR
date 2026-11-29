@@ -14,3 +14,8 @@ android/app/src/main/res/xml/config.xml
 android/local.properties
 android/.idea/
 *.iml
+
+# Klucze podpisu – nigdy w repozytorium
+*.jks
+*.keystore
+*.p12
